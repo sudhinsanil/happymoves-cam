@@ -1,3 +1,4 @@
+
 name: Deploy Vite app to GitHub Pages
 
 on:
@@ -30,7 +31,8 @@ jobs:
 
       - name: Build project
         run: npm run build -- --base=/happymoves-cam/
-              - name: Configure GitHub Pages routing
+
+      - name: Configure GitHub Pages routing
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -42,15 +44,20 @@ jobs:
           <script>
           (function () {
             var base = '/happymoves-cam';
-            if (window.location.pathname.startsWith(base)) {
-              var path = window.location.pathname.slice(base.length) || '/';
-              window.history.replaceState(null, '', path + window.location.search + window.location.hash);
+            var path = window.location.pathname;
+
+            if (path.startsWith(base)) {
+              var route = path.slice(base.length) || '/';
+              var target = route + window.location.search + window.location.hash;
+
+              window.history.replaceState(null, '', target);
             }
           })();
           </script>
           """
 
           html = html.replace('</head>', script + '</head>')
+
           index.write_text(html)
           Path("dist/404.html").write_text(html)
           PY
