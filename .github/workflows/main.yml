@@ -29,6 +29,34 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Configure React Router base path
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          old = "createBrowserRouter(routes)"
+          new = "createBrowserRouter(routes, { basename: '/happymoves-cam' })"
+
+          matches = []
+
+          for file in Path("src").rglob("*"):
+              if file.suffix not in (".ts", ".tsx", ".js", ".jsx"):
+                  continue
+
+              content = file.read_text()
+
+              if old in content:
+                  file.write_text(content.replace(old, new))
+                  matches.append(str(file))
+
+          if len(matches) != 1:
+              raise SystemExit(
+                  f"Expected exactly one router file, found: {matches}"
+              )
+
+          print("Configured router in:", matches[0])
+          PY
+
       - name: Build project
         run: npm run build -- --base=/happymoves-cam/
 
@@ -40,26 +68,49 @@ jobs:
           index = Path("dist/index.html")
           html = index.read_text()
 
-          script = """
+          restore = """
           <script>
           (function () {
-            var base = '/happymoves-cam';
-            var path = window.location.pathname;
+            var params = new URLSearchParams(window.location.search);
+            var original = params.get('__ghpages_path');
 
-            if (path.startsWith(base)) {
-              var route = path.slice(base.length) || '/';
-              var target = route + window.location.search + window.location.hash;
-
-              window.history.replaceState(null, '', target);
+            if (original) {
+              var target = new URL(original, window.location.origin);
+              window.history.replaceState(
+                null,
+                '',
+                target.pathname + target.search + target.hash
+              );
             }
           })();
           </script>
           """
 
-          html = html.replace('</head>', script + '</head>')
-
+          html = html.replace('</head>', restore + '</head>')
           index.write_text(html)
-          Path("dist/404.html").write_text(html)
+
+          fallback = """<!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <script>
+              (function () {
+                var original = window.location.pathname +
+                  window.location.search +
+                  window.location.hash;
+
+                window.location.replace(
+                  '/happymoves-cam/?__ghpages_path=' +
+                  encodeURIComponent(original)
+                );
+              })();
+            </script>
+          </head>
+          <body></body>
+          </html>
+          """
+
+          Path("dist/404.html").write_text(fallback)
           PY
 
       - name: Upload build files
