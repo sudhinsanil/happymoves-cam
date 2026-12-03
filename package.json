@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
+    "test": "node --experimental-strip-types --test src/modules/task6-neck-vertical/gameLogic.test.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc -b"
   },
