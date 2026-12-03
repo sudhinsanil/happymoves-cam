@@ -30,6 +30,30 @@ jobs:
 
       - name: Build project
         run: npm run build -- --base=/happymoves-cam/
+              - name: Configure GitHub Pages routing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          index = Path("dist/index.html")
+          html = index.read_text()
+
+          script = """
+          <script>
+          (function () {
+            var base = '/happymoves-cam';
+            if (window.location.pathname.startsWith(base)) {
+              var path = window.location.pathname.slice(base.length) || '/';
+              window.history.replaceState(null, '', path + window.location.search + window.location.hash);
+            }
+          })();
+          </script>
+          """
+
+          html = html.replace('</head>', script + '</head>')
+          index.write_text(html)
+          Path("dist/404.html").write_text(html)
+          PY
 
       - name: Upload build files
         uses: actions/upload-pages-artifact@v3
